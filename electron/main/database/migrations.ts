@@ -92,4 +92,37 @@ export const MIGRATIONS: readonly Migration[] = [
       );
     `,
   },
+  {
+    version: 2,
+    name: '002_sprint2_and_sprint3_enhancements',
+    up: `
+      ALTER TABLE content_images ADD COLUMN mime_type TEXT NOT NULL DEFAULT '';
+      ALTER TABLE content_images ADD COLUMN file_size_bytes INTEGER NOT NULL DEFAULT 0;
+
+      ALTER TABLE facebook_groups ADD COLUMN normalized_url TEXT NOT NULL DEFAULT '';
+
+      UPDATE facebook_groups
+      SET normalized_url = lower(rtrim(trim(url), '/'))
+      WHERE normalized_url = '';
+
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_facebook_groups_normalized_url
+        ON facebook_groups(normalized_url)
+        WHERE normalized_url != '';
+
+      CREATE INDEX IF NOT EXISTS idx_contents_updated_at
+        ON contents(updated_at DESC);
+
+      CREATE INDEX IF NOT EXISTS idx_contents_status
+        ON contents(status);
+
+      CREATE INDEX IF NOT EXISTS idx_facebook_groups_category
+        ON facebook_groups(category);
+
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_campaign_group_unique
+        ON campaign_group_items(campaign_id, group_id);
+
+      CREATE INDEX IF NOT EXISTS idx_publishing_logs_created_at
+        ON publishing_logs(created_at DESC);
+    `,
+  },
 ];

@@ -1,13 +1,28 @@
 import path from 'node:path';
-import { app, BrowserWindow, session } from 'electron';
+import { pathToFileURL } from 'node:url';
+import { app, BrowserWindow, net, protocol, session } from 'electron';
 import { closeDatabase, initializeDatabase } from './database/connection';
 import { registerIpcHandlers } from './ipc/register-handlers';
 import { logger } from './services/logger';
+import { resolveSafeMediaAbsolutePath } from './services/image-service';
 
 const isDev = process.env.NODE_ENV === 'development' && !app.isPackaged;
 const DEV_SERVER_URL = 'http://127.0.0.1:5173';
 
 let mainWindow: BrowserWindow | null = null;
+
+// Register gp-media as a secure custom scheme before app is ready
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: 'gp-media',
+    privileges: {
+      standard: false,
+      secure: true,
+      supportFetchAPI: true,
+      corsEnabled: true,
+    },
+  },
+]);
 
 function setupGlobalErrorHandlers(): void {
   process.on('uncaughtException', (error) => {
@@ -16,6 +31,22 @@ function setupGlobalErrorHandlers(): void {
 
   process.on('unhandledRejection', (reason) => {
     logger.error('MainProcess', 'Unhandled promise rejection', { reason });
+  });
+}
+
+function registerMediaProtocol(userDataPath: string): void {
+  protocol.handle('gp-media', (request) => {
+    try {
+      const rawRelative = decodeURIComponent(request.url.replace(/^gp-media:\/\//i, ''));
+      const safeAbsPath = resolveSafeMediaAbsolutePath(userDataPath, rawRelative);
+      return net.fetch(pathToFileURL(safeAbsPath).toString());
+    } catch (error) {
+      logger.warn('MediaProtocol', 'Blocked invalid gp-media request', {
+        url: request.url,
+        error,
+      });
+      return new Response('Forbidden', { status: 403 });
+    }
   });
 }
 
@@ -29,7 +60,7 @@ function configureContentSecurityPolicy(): void {
       responseHeaders: {
         ...details.responseHeaders,
         'Content-Security-Policy': [
-          "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none';",
+          "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: gp-media:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none';",
         ],
       },
     });
@@ -40,8 +71,8 @@ function createMainWindow(): BrowserWindow {
   const preloadPath = path.resolve(__dirname, '../preload/index.js');
 
   const win = new BrowserWindow({
-    width: 1280,
-    height: 820,
+    width: 1320,
+    height: 840,
     minWidth: 1024,
     minHeight: 680,
     title: 'GROUP PUBLISHER',
@@ -118,6 +149,7 @@ if (!hasSingleInstanceLock) {
       userDataPath,
     });
 
+    registerMediaProtocol(userDataPath);
     configureContentSecurityPolicy();
     initializeDatabase(userDataPath);
     registerIpcHandlers();

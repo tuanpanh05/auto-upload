@@ -81,22 +81,7 @@ export function Sidebar() {
                   isActive ? 'text-white' : 'text-slate-400 group-hover:text-slate-200'
                 }`}
               />
-              {!sidebarCollapsed && (
-                <>
-                  <span className="flex-1 truncate">{item.label}</span>
-                  {item.sprintBadge && (
-                    <span
-                      className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
-                        isActive
-                          ? 'bg-blue-500 text-white'
-                          : 'bg-slate-800 text-slate-400'
-                      }`}
-                    >
-                      {item.sprintBadge}
-                    </span>
-                  )}
-                </>
-              )}
+              {!sidebarCollapsed && <span className="flex-1 truncate">{item.label}</span>}
             </button>
           );
         })}
@@ -109,7 +94,7 @@ export function Sidebar() {
           </div>
         ) : (
           <div className="flex items-center justify-between">
-            <span>Sprint 1 — Foundation</span>
+            <span>Local-First Desktop</span>
             <span className="font-mono text-slate-500">
               v{appInfo?.version ?? '0.1.0'}
             </span>

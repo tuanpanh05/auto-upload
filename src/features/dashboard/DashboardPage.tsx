@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import {
   CheckCircle2,
   Clock,
@@ -5,6 +6,7 @@ import {
   FileText,
   FolderKanban,
   Globe,
+  Send,
   ShieldCheck,
   Users,
 } from 'lucide-react';
@@ -12,63 +14,74 @@ import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { useAppStore } from '@/stores/useAppStore';
 import { useBusinessStore } from '@/stores/useBusinessStore';
+import { useUiStore } from '@/stores/useUiStore';
 
 const QUICK_START_STEPS = [
   {
     step: '01',
-    title: 'Quản lý nội dung & hình ảnh',
+    title: 'Soạn bài viết & đính kèm ảnh',
     description:
-      'Soạn thảo nội dung bài đăng, gắn thẻ phân loại và đính kèm hình ảnh cục bộ trong Content Manager (Sprint 2).',
+      'Tạo nội dung mẫu và đính kèm hình ảnh cục bộ trong Content Manager.',
+    nav: 'content' as const,
   },
   {
     step: '02',
-    title: 'Tổ chức danh sách Facebook Groups',
+    title: 'Quản lý Facebook Groups',
     description:
-      'Lưu trữ URL nhóm, phân loại nhóm theo chủ đề và nhập danh sách nhóm từ tệp CSV trong Group Manager (Sprint 2).',
+      'Thêm từng nhóm hoặc nhập danh sách nhóm hàng loạt bằng tệp CSV trong Group Manager.',
+    nav: 'groups' as const,
   },
   {
     step: '03',
-    title: 'Tạo chiến dịch & chuẩn bị bài đăng',
+    title: 'Tạo chiến dịch đăng bài',
     description:
-      'Chọn nội dung và các nhóm mục tiêu trong Campaign Manager để chuẩn bị quy trình đăng bài (Sprint 3).',
+      'Chọn bài viết và các nhóm mục tiêu cần đăng trong Campaign Manager.',
+    nav: 'campaigns' as const,
   },
   {
     step: '04',
-    title: 'Mở Chrome, sao chép & tự xác nhận',
+    title: 'Mở Chrome, sao chép & xác nhận',
     description:
-      'Mở URL nhóm bằng Google Chrome bên ngoài, sao chép nội dung vào clipboard, tự đăng bài trên Facebook và đánh dấu trạng thái Published (User Confirmed).',
+      'Mở từng nhóm bằng Google Chrome, copy nội dung/ảnh, đăng thủ công và đánh dấu Published (User Confirmed).',
+    nav: 'publishing' as const,
   },
 ] as const;
 
 export function DashboardPage() {
   const appInfo = useAppStore((s) => s.appInfo);
   const systemHealth = useAppStore((s) => s.systemHealth);
-  const summary = useBusinessStore((s) => s.summary);
+  const summary = useBusinessStore((s) => s.dashboardSummary);
+  const fetchDashboardSummary = useBusinessStore((s) => s.fetchDashboardSummary);
+  const setActiveNav = useUiStore((s) => s.setActiveNav);
 
-  const metricPlaceholders = [
+  useEffect(() => {
+    void fetchDashboardSummary();
+  }, [fetchDashboardSummary]);
+
+  const metrics = [
     {
       label: 'Bài viết đã lưu',
-      value: summary.totalContents,
+      value: summary?.totalContents ?? 0,
       icon: FileText,
-      note: 'Placeholder — Triển khai ở Sprint 2',
+      nav: 'content' as const,
     },
     {
       label: 'Facebook Groups',
-      value: summary.totalGroups,
+      value: summary?.totalGroups ?? 0,
       icon: Users,
-      note: 'Placeholder — Triển khai ở Sprint 2',
+      nav: 'groups' as const,
     },
     {
       label: 'Chiến dịch',
-      value: summary.totalCampaigns,
+      value: summary?.totalCampaigns ?? 0,
       icon: FolderKanban,
-      note: 'Placeholder — Triển khai ở Sprint 3',
+      nav: 'campaigns' as const,
     },
     {
       label: 'Đã xác nhận đăng (User Confirmed)',
-      value: summary.userConfirmedPosts,
+      value: summary?.userConfirmedPosts ?? 0,
       icon: CheckCircle2,
-      note: 'Placeholder — Triển khai ở Sprint 3',
+      nav: 'history' as const,
     },
   ];
 
@@ -77,33 +90,17 @@ export function DashboardPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-blue-200 bg-blue-50/70 px-5 py-4">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <Badge tone="primary">Sprint 1 — Foundation</Badge>
-            <span className="text-xs text-slate-600">
-              Offline-first Desktop Architecture
-            </span>
-          </div>
-          <h2 className="text-base font-semibold text-slate-900">
-            Nền tảng ứng dụng GROUP PUBLISHER đã sẵn sàng
-          </h2>
-          <p className="text-xs text-slate-600">
-            Các chỉ số nghiệp vụ bên dưới đang ở trạng thái placeholder (chưa có dữ liệu nghiệp vụ)
-            và sẽ được kết nối với các màn hình quản lý trong Sprint 2 và Sprint 3.
-          </p>
-        </div>
-      </div>
-
-      {/* Placeholder overview metrics */}
+      {/* Metrics */}
       <section aria-label="Chỉ số tổng quan">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {metricPlaceholders.map((metric) => {
+          {metrics.map((metric) => {
             const Icon = metric.icon;
             return (
-              <div
+              <button
                 key={metric.label}
-                className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+                type="button"
+                onClick={() => setActiveNav(metric.nav)}
+                className="rounded-xl border border-slate-200 bg-white p-5 text-left shadow-sm transition-colors hover:border-blue-300 hover:bg-blue-50/20"
               >
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-medium text-slate-500">
@@ -111,20 +108,16 @@ export function DashboardPage() {
                   </span>
                   <Icon className="h-4 w-4 text-slate-400" />
                 </div>
-                <div className="mt-3 flex items-baseline gap-2">
-                  <span className="text-2xl font-semibold text-slate-900">
-                    {metric.value ?? '—'}
-                  </span>
-                  <span className="text-xs text-slate-400">chưa có dữ liệu</span>
+                <div className="mt-3 text-2xl font-semibold text-slate-900">
+                  {metric.value}
                 </div>
-                <p className="mt-2 text-[11px] text-slate-500">{metric.note}</p>
-              </div>
+              </button>
             );
           })}
         </div>
       </section>
 
-      {/* Real Foundation Diagnostics + Recent Activity */}
+      {/* Diagnostics + Recent Activity */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <Card
           title="Trạng thái nền tảng hệ thống"
@@ -136,9 +129,7 @@ export function DashboardPage() {
               <div className="flex items-center gap-2.5">
                 <ShieldCheck className="h-4 w-4 text-blue-600" />
                 <div>
-                  <div className="font-medium text-slate-900">
-                    Preload &amp; IPC Layer
-                  </div>
+                  <div className="font-medium text-slate-900">Preload &amp; IPC Layer</div>
                   <div className="text-xs text-slate-500">
                     contextIsolation: true · nodeIntegration: false · sandbox: true
                   </div>
@@ -153,9 +144,7 @@ export function DashboardPage() {
               <div className="flex items-center gap-2.5">
                 <Database className="h-4 w-4 text-emerald-600" />
                 <div className="min-w-0">
-                  <div className="font-medium text-slate-900">
-                    SQLite Database (better-sqlite3)
-                  </div>
+                  <div className="font-medium text-slate-900">SQLite Database (better-sqlite3)</div>
                   <div className="truncate text-xs text-slate-500">
                     {dbStatus?.path || 'Chưa xác định đường dẫn'}
                   </div>
@@ -172,9 +161,7 @@ export function DashboardPage() {
               <div className="flex items-center gap-2.5">
                 <Globe className="h-4 w-4 text-slate-600" />
                 <div className="min-w-0">
-                  <div className="font-medium text-slate-900">
-                    Google Chrome (Trình duyệt ngoài)
-                  </div>
+                  <div className="font-medium text-slate-900">Google Chrome (Trình duyệt ngoài)</div>
                   <div className="truncate text-xs text-slate-500">
                     {chromeStatus?.executablePath ??
                       chromeStatus?.message ??
@@ -198,46 +185,89 @@ export function DashboardPage() {
 
         <Card
           title="Hoạt động gần đây"
-          subtitle="Lịch sử xác nhận đăng bài cục bộ"
+          subtitle="Nhật ký thao tác cục bộ mới nhất"
+          action={
+            <button
+              type="button"
+              onClick={() => setActiveNav('history')}
+              className="text-xs font-medium text-blue-600 hover:underline"
+            >
+              Xem tất cả
+            </button>
+          }
         >
-          <div className="flex flex-col items-center justify-center py-8 text-center">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-400">
-              <Clock className="h-5 w-5" />
+          {!summary || summary.recentLogs.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-8 text-center">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-400">
+                <Clock className="h-5 w-5" />
+              </div>
+              <p className="mt-3 text-sm font-medium text-slate-700">
+                Chưa có hoạt động nào
+              </p>
+              <p className="mt-1 text-xs text-slate-500">
+                Bắt đầu một chiến dịch trong Publishing Assistant để theo dõi lịch sử tại đây.
+              </p>
             </div>
-            <p className="mt-3 text-sm font-medium text-slate-700">
-              Chưa có hoạt động nghiệp vụ
-            </p>
-            <p className="mt-1 text-xs text-slate-500">
-              Nhật ký thao tác và trạng thái bài đăng do người dùng xác nhận sẽ hiển thị
-              tại đây sau khi triển khai Sprint 3.
-            </p>
-          </div>
+          ) : (
+            <ul className="divide-y divide-slate-100 text-xs">
+              {summary.recentLogs.slice(0, 6).map((log) => (
+                <li key={log.id} className="py-2.5 first:pt-0 last:pb-0">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="truncate font-medium text-slate-800">
+                      {log.groupName ?? log.campaignName ?? 'Thao tác'}
+                    </span>
+                    <span className="shrink-0 font-mono text-[10px] text-slate-400">
+                      {new Date(log.createdAt).toLocaleTimeString('vi-VN', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </span>
+                  </div>
+                  <div className="mt-0.5 text-[11px] text-slate-500">
+                    {log.status === 'published_user_confirmed'
+                      ? 'Published (User Confirmed)'
+                      : log.action}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
         </Card>
       </div>
 
-      {/* Quick Start Guide */}
+      {/* Quick Start */}
       <Card
-        title="Hướng dẫn sử dụng nhanh"
-        subtitle="Quy trình hỗ trợ đăng bài thủ công an toàn — không tự động hóa thao tác Facebook"
+        title="Quy trình sử dụng nhanh"
+        subtitle="Nhấn vào từng bước để mở nhanh module tương ứng"
+        action={
+          <button
+            type="button"
+            onClick={() => setActiveNav('publishing')}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700"
+          >
+            <Send className="h-3.5 w-3.5" />
+            Publishing Assistant
+          </button>
+        }
       >
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {QUICK_START_STEPS.map((item) => (
-            <div
+            <button
               key={item.step}
-              className="flex gap-3.5 rounded-lg border border-slate-100 bg-slate-50/60 p-4"
+              type="button"
+              onClick={() => setActiveNav(item.nav)}
+              className="flex gap-3.5 rounded-lg border border-slate-100 bg-slate-50/60 p-4 text-left transition-colors hover:border-blue-200 hover:bg-blue-50/40"
             >
               <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-blue-600 text-xs font-semibold text-white">
                 {item.step}
               </span>
               <div>
-                <h3 className="text-sm font-semibold text-slate-900">
-                  {item.title}
-                </h3>
+                <h3 className="text-sm font-semibold text-slate-900">{item.title}</h3>
                 <p className="mt-1 text-xs leading-relaxed text-slate-600">
                   {item.description}
                 </p>
               </div>
-            </div>
+            </button>
           ))}
         </div>
       </Card>
